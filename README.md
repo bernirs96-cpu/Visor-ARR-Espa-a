@@ -93,6 +93,29 @@ En macOS o Linux, el intérprete está en `.venv/bin/python`.
 
 La fecha de corte, el número de bajas y todas las cifras de la página salen del Excel. No hay nada más que editar a mano.
 
+## Repositorio y CI
+
+La carpeta es un repositorio git local (rama `main`), creado el 28/11/2026 en la tanda B de la revisión backend. **Todavía no tiene remoto.**
+
+**Qué se versiona.** El código, los datos de entrada públicos (el Excel de proyectos, las provincias y las fuentes) y los ficheros revisados a mano de `data/`. También lo generado: `dist/`, `data/geo/`, `data/compradores.json`, `data/conciliacion.json` y los informes. Así se ve en cada commit qué cambia en lo publicado, y la CI puede comprobar que se regenera igual.
+
+**Qué no se versiona** (`.gitignore`):
+- `privado/`, con los nombres de personas físicas;
+- el listado de movimientos del MITECO (`data/raw/listadomovimientos_*.xlsx`), que trae el NIF de cada titular;
+- `dist/.vercel/`, `.env*`, las capturas, `.venv` y `node_modules`.
+
+Sin el listado de movimientos, pytest salta `tests/test_compradores.py` y `prep.py` usa `data/compradores.json`, que sí está versionado.
+
+**Finales de línea.** `.gitattributes` (`* text=auto`) los guarda como LF en el repositorio. En Windows `prep.py` escribe CRLF, y git no lo cuenta como cambio.
+
+**CI** (`.github/workflows/ci.yml`, GitHub Actions en Ubuntu). Se ejecuta en cada push y en cada pull request, y no despliega nada:
+1. Falla si hay algún fichero privado versionado.
+2. Instala `requirements.txt` y `npm ci`, ejecuta `prep.py` y exige que `git diff --exit-code` no dé diferencias y que no aparezcan ficheros nuevos sin versionar (`git ls-files --others --exclude-standard`). Es decir, que la regeneración dé exactamente lo versionado. Se compara por contenido y no con `git status`, porque en Windows un fichero con otros finales de línea sale como modificado aunque sea idéntico.
+3. Ejecuta pytest, `test:titulares` y `test:csv`.
+4. Ejecuta `check:tanda12` y `check:revision` en Chrome.
+
+Hasta que haya un remoto en GitHub, la CI no se ejecuta sola. Lo mismo a mano, en un clon limpio: `git clone`, crear el venv, `pip install -r requirements.txt`, `npm ci`, `prep.py`, `git diff --exit-code` y `git ls-files --others --exclude-standard` (ninguno debe dar salida), y después las pruebas. Probado así el 28/11/2026 en Windows: lo regenerado es idéntico. pytest da 124 passed, 5 skipped (lo que necesita el listado de movimientos o `privado/`) y 5 xfailed. `test:titulares`, `test:csv`, `check:tanda12` y `check:revision` pasan.
+
 ## Publicar
 
 `dist/index.html` es un único archivo sin dependencias externas: no usa tiles, CDNs ni backend. Puedes subirlo tal cual a GitHub Pages, Netlify, S3 o cualquier hosting estático. También funciona abierto con doble clic.
