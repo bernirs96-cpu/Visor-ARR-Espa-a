@@ -1,4 +1,24 @@
 (function () {
+  // Si el arranque falla (payload ilegible, navegador sin algo que se usa…), se avisa en la página
+  // en vez de dejarla vacía (H12). Los errores posteriores, en eventos, no pasan por aquí.
+  try { main(); } catch (e) { startError(e); }
+  function startError(e) {
+    if (window.console) console.error('El visor no ha podido arrancar:', e);
+    var box = document.createElement('div');
+    box.className = 'start-error';
+    box.setAttribute('role', 'alert');
+    var p = document.createElement('p');
+    p.textContent = 'No se ha podido cargar el visor en este navegador. Prueba a recargar la página o a abrirla en otro navegador. Los datos son los del ';
+    var a = document.createElement('a');
+    a.href = 'https://www.miteco.gob.es/es/cambio-climatico/temas/mitigacion-politicas-y-medidas/registro-huella.html';
+    a.rel = 'noopener'; a.target = '_blank';
+    a.textContent = 'Registro de huella de carbono del MITECO';
+    p.appendChild(a); p.appendChild(document.createTextNode('.'));
+    box.appendChild(p);
+    var main = document.getElementById('contenido') || document.body;
+    main.insertBefore(box, main.firstChild);
+  }
+  function main() {
   'use strict';
 
   // JSON.parse es más rápido que un literal JS del mismo tamaño. Después se quita el
@@ -1975,6 +1995,8 @@
     if (CSV_FORMULA.test(s) && !CSV_NEG.test(s)) s = "'" + s;
     return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  var CSV_FUENTE = 'Fuente: ' + D.meta.fuente + '. Datos de proyectos a ' + fechaES(D.meta.fecha_corte) +
+    '. Elaboración propia; no es una publicación oficial.';
   function dec(v) { return String(v).replace('.', ','); }
   function cesText(r) { return r.ces === 'S' ? 'Sí' : r.ces === 'N' ? 'No' : 'Sin dato'; }
   // Dentro del visor de artifacts de claude.ai la página no puede descargar con un enlace: el archivo
@@ -2005,6 +2027,9 @@
     var lines = [head].concat(list.map(function (r) {
       return [r.pa, r.nombre, r.prom, PROV[r.prov].name, r.loc, r.year || '', dec(r.ha), dec(r.prev), dec(r.ret), dec(r.disp), cesText(r), r.url || ''];
     }));
+    // Al final, tras una línea en blanco, la fuente y la fecha de corte (H15): quien reutilice el CSV
+    // conserva la atribución y la advertencia de que no es oficial.
+    lines.push([], [CSV_FUENTE]);
     var csv = '﻿' + lines.map(function (l) { return l.map(csvCell).join(';'); }).join('\r\n') + '\r\n';
     var name = (S.list === 'shared' ? 'lista-compartida' : 'mi-lista') + '-absorcion-co2-' + D.meta.fecha_corte + '.csv';
     if (inArtifact) {
@@ -3198,4 +3223,5 @@
   renderNotice();
   if (fromURL.open) openSheet(fromURL.open, null);
   window.addEventListener('hashchange', onHash);
+  }
 })();

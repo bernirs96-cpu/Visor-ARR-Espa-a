@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Absorción de CO₂ en España</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Visor de los proyectos de absorción de CO₂ inscritos en el Registro de huella de carbono del MITECO, agregados por provincia. Datos de proyectos a 30/09/2026.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 6 17h5l-6 9h22l-6-9h5z' fill='%233b8f48'/%3E%3Crect x='14.5' y='26' width='3' height='4' fill='%23246f37'/%3E%3C/svg%3E">
 <style>
@@ -148,7 +147,7 @@ p { margin: 0; }
 /* Las unidades conservan su caja: «t» es tonelada, «T» sería tesla. */
 .u { text-transform: none; letter-spacing: 0.01em; }
 /* Etiqueta solo para lectores de pantalla (la fila principal de filtros la dice en su primera opción) */
-.noscript { margin: 16px; padding: 12px 16px; border: 1px solid currentColor; border-radius: 8px; max-width: 60ch; }
+.noscript, .start-error { margin: 16px; padding: 12px 16px; border: 1px solid currentColor; border-radius: 8px; max-width: 60ch; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .skip {
@@ -1047,7 +1046,7 @@ section h2[tabindex="-1"]:focus { outline: none; }
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<noscript><p class="noscript">Este visor necesita JavaScript para mostrar los datos: actívalo en el navegador o abre la página en otro. Los datos son los del Registro de huella de carbono, compensación y proyectos de absorción de CO₂ del MITECO.</p></noscript>
+<noscript><p class="noscript">Este visor necesita JavaScript para mostrar los datos: actívalo en el navegador o abre la página en otro. Los datos, con el Excel de los proyectos de absorción, están en el <a href="https://www.miteco.gob.es/es/cambio-climatico/temas/mitigacion-politicas-y-medidas/registro-huella.html" rel="noopener">Registro de huella de carbono, compensación y proyectos de absorción de CO₂ del MITECO</a>.</p></noscript>
 <div class="wrap">
 
 <header class="masthead">
@@ -1628,6 +1627,26 @@ var Titulares = (function () {
 })();
 
 (function () {
+  // Si el arranque falla (payload ilegible, navegador sin algo que se usa…), se avisa en la página
+  // en vez de dejarla vacía (H12). Los errores posteriores, en eventos, no pasan por aquí.
+  try { main(); } catch (e) { startError(e); }
+  function startError(e) {
+    if (window.console) console.error('El visor no ha podido arrancar:', e);
+    var box = document.createElement('div');
+    box.className = 'start-error';
+    box.setAttribute('role', 'alert');
+    var p = document.createElement('p');
+    p.textContent = 'No se ha podido cargar el visor en este navegador. Prueba a recargar la página o a abrirla en otro navegador. Los datos son los del ';
+    var a = document.createElement('a');
+    a.href = 'https://www.miteco.gob.es/es/cambio-climatico/temas/mitigacion-politicas-y-medidas/registro-huella.html';
+    a.rel = 'noopener'; a.target = '_blank';
+    a.textContent = 'Registro de huella de carbono del MITECO';
+    p.appendChild(a); p.appendChild(document.createTextNode('.'));
+    box.appendChild(p);
+    var main = document.getElementById('contenido') || document.body;
+    main.insertBefore(box, main.firstChild);
+  }
+  function main() {
   'use strict';
 
   // JSON.parse es más rápido que un literal JS del mismo tamaño. Después se quita el
@@ -3604,6 +3623,8 @@ var Titulares = (function () {
     if (CSV_FORMULA.test(s) && !CSV_NEG.test(s)) s = "'" + s;
     return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  var CSV_FUENTE = 'Fuente: ' + D.meta.fuente + '. Datos de proyectos a ' + fechaES(D.meta.fecha_corte) +
+    '. Elaboración propia; no es una publicación oficial.';
   function dec(v) { return String(v).replace('.', ','); }
   function cesText(r) { return r.ces === 'S' ? 'Sí' : r.ces === 'N' ? 'No' : 'Sin dato'; }
   // Dentro del visor de artifacts de claude.ai la página no puede descargar con un enlace: el archivo
@@ -3634,6 +3655,9 @@ var Titulares = (function () {
     var lines = [head].concat(list.map(function (r) {
       return [r.pa, r.nombre, r.prom, PROV[r.prov].name, r.loc, r.year || '', dec(r.ha), dec(r.prev), dec(r.ret), dec(r.disp), cesText(r), r.url || ''];
     }));
+    // Al final, tras una línea en blanco, la fuente y la fecha de corte (H15): quien reutilice el CSV
+    // conserva la atribución y la advertencia de que no es oficial.
+    lines.push([], [CSV_FUENTE]);
     var csv = '﻿' + lines.map(function (l) { return l.map(csvCell).join(';'); }).join('\r\n') + '\r\n';
     var name = (S.list === 'shared' ? 'lista-compartida' : 'mi-lista') + '-absorcion-co2-' + D.meta.fecha_corte + '.csv';
     if (inArtifact) {
@@ -4827,6 +4851,7 @@ var Titulares = (function () {
   renderNotice();
   if (fromURL.open) openSheet(fromURL.open, null);
   window.addEventListener('hashchange', onHash);
+  }
 })();
 
 </script>

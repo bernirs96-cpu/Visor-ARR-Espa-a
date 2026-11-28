@@ -74,6 +74,16 @@ def test_dist_solo_ficheros_permitidos():
     assert {p.relative_to(DIST).as_posix() for p in publicados()} == PERMITIDOS
 
 
+def test_dist_sin_ocultos_salvo_enlace_de_vercel():
+    """Vercel sube los ficheros ocultos salvo .vercel/ y .gitignore: un .env.local en dist/ se publicaría.
+    (`vercel link` lo crea con un token: hay que borrarlo antes de desplegar.)"""
+    if not DIST.exists():
+        pytest.skip("sin dist/: ejecuta prep.py")
+    ocultos = {p.relative_to(DIST).as_posix() for p in DIST.rglob("*") if p.is_file()
+               and any(x.startswith(".") for x in p.relative_to(DIST).parts)}
+    assert {o for o in ocultos if not (o == ".gitignore" or o.startswith(".vercel/"))} == set()
+
+
 @pytest.mark.parametrize("fn", sorted(PERMITIDOS))
 def test_publicado_sin_nif_ni_correo(fn):
     """H3: ningún NIF/NIE/CIF con dígito de control válido ni correo en lo que se sirve."""
@@ -214,3 +224,21 @@ def test_csv_de_compradores_con_una_coma_sin_comillas(tmp_path):
     p.write_text("clave_variante,clave_canonica,estado,motivo\na,b,pendiente,dudoso, revisar\n", encoding="utf-8")
     with pytest.raises(prep.DataError, match=r"alias.csv, línea 2: tiene más campos"):
         cp._read_csv(p, ["clave_variante", "clave_canonica", "estado", "motivo"])
+
+
+# ---------------------------------------------------------------- H16: <meta> del visor de artifacts
+
+@pytest.mark.parametrize("artifact", [False, True])
+def test_meta_del_visor_de_artifacts_solo_con_artifact(df, xlsx, geo, tmp_path, artifact):
+    """Para Vercel (por defecto) la <meta name="claude:viewport-fit-sides"> no sale; con --artifact, sí."""
+    data = prep.build_data(df, prep.read_header(xlsx), prep.count_bajas(xlsx), geo)
+    page = prep.build_site(data, geo, tmp_path, None, artifact=artifact)
+    html = page.read_text(encoding="utf-8")
+    assert (prep.ARTIFACT_META in html) is artifact
+    assert '<meta name="viewport"' in html and "<title>" in html  # el resto del <head> sigue
+
+
+def test_dist_para_vercel_sin_meta_del_visor():
+    if not (DIST / "index.html").exists():
+        pytest.skip("sin dist/")
+    assert "claude:viewport-fit-sides" not in (DIST / "index.html").read_text(encoding="utf-8")

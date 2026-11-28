@@ -296,7 +296,11 @@ console.log('(e) CSV de la lista');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#t-csv')]);
   const buf = readFileSync(await dl.path());
   const text = buf.toString('utf8');
-  const lines = text.replace(/^﻿/, '').trim().split('\r\n');
+  const all = text.replace(/^﻿/, '').trim().split('\r\n');
+  // Al final, tras una línea en blanco, la fuente (H15): no es una fila de datos.
+  const blank = all.indexOf(''), lines = all.slice(0, blank), fuente = all.slice(blank + 1);
+  check(blank > 0 && fuente.length === 1 && /^"Fuente: MITECO · Registro de huella de carbono, compensación y proyectos de absorción de CO₂\. Datos de proyectos a \d{2}\/\d{2}\/\d{4}\. Elaboración propia; no es una publicación oficial\."$/.test(fuente[0]),
+    'última línea: fuente, fecha de corte y «Elaboración propia; no es una publicación oficial»', 'línea de fuente: ' + JSON.stringify(fuente));
   const head = lines[0].split(';');
   const body = lines.slice(1).map((l) => l.split(';'));
   const k = await kpis(page);
@@ -338,7 +342,8 @@ console.log('(e2) CSV en el visor de artifacts (capacidad «downloads» simulada
     await page.click('#t-csv'); await settle(page, 200);
     const r = await page.evaluate(() => ({ saves: window.__saves, msg: document.getElementById('copy-msg') ? document.getElementById('copy-msg').textContent : '' }));
     const sv = r.saves[0] || {};
-    const lines = String(sv.data || '').replace(/^\ufeff/, '').trim().split('\r\n');
+    const allL = String(sv.data || '').replace(/^\ufeff/, '').trim().split('\r\n');
+    const lines = allL.indexOf('') > 0 ? allL.slice(0, allL.indexOf('')) : allL;  // sin la l\u00ednea de fuente (H15)
     check(r.saves.length === 1 && !downloaded && /^mi-lista-absorcion-co2-\d{4}-\d{2}-\d{2}\.csv$/.test(sv.filename) && String(sv.data).charCodeAt(0) === 0xfeff &&
       lines.length === 6 && lines[0].startsWith('codigoPA;proyecto;'),
       `${mode}: downloads.save() con ${sv.filename} (BOM, cabecera y 5 filas), sin enlace de descarga`, `${mode}: ` + JSON.stringify({ n: r.saves.length, downloaded, f: sv.filename, lines: lines.length }));

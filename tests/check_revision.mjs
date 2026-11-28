@@ -12,11 +12,28 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = pathToFileURL(resolve(root, 'dist/index.html')).href;
+// VISOR_URL=https://… para probar un despliegue (preview o producción) en vez de dist/index.html.
+const BASE = process.env.VISOR_URL ? process.env.VISOR_URL.replace(/\/?$/, '/') : pathToFileURL(resolve(root, 'dist/index.html')).href;
 const IGNORADO = 'Se han ignorado valores no válidos del enlace';
+console.log('Página: ' + BASE);
 
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true });
 const failures = [], pending = [];
+
+console.log('(0) Totales sin filtros: 1.377 proyectos, 11.315.923 t previstas, 448.440 retiradas, 1.609.011 disponibles');
+{
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#pages a[aria-current="page"]', { timeout: 10000 });
+  await page.waitForTimeout(300);
+  const kpi = await page.$eval('.kpi .v', (v) => v.textContent);
+  const body = await page.evaluate(() => document.body.innerText);
+  await ctx.close();
+  const falta = [/11\.315\.923 t previstas/, /Retiradas\s+448\.440 t/, /Disponibles\s+1\.609\.011 t/].filter((r) => !r.test(body)).map(String);
+  if (kpi.startsWith('1.377') && !falta.length) console.log('  ✓ KPI 1.377 proyectos; barra de absorción: 11.315.923 t previstas, 448.440 retiradas y 1.609.011 disponibles');
+  else { failures.push('totales'); console.log('  ✗ KPI «' + kpi + '»; no aparecen en la página: ' + falta.join(', ')); }
+}
 
 async function probe(suffix, aviso) {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
@@ -137,8 +154,29 @@ console.log('(c) H12: sin JavaScript (arreglado en la revisión del 28/11/2026)'
   const body = await page.evaluate(() => document.body.innerText).catch(() => '');
   const ns = await page.$$eval('noscript', (n) => n.length);
   await ctx.close();
-  if (ns && /necesita JavaScript/.test(body)) console.log('  ✓ sin JS: el <noscript> explica que hace falta JavaScript y de dónde son los datos');
+  if (ns && /necesita JavaScript/.test(body) && /Excel de los proyectos de absorción/.test(body)) console.log('  ✓ sin JS: el <noscript> explica que hace falta JavaScript y enlaza al registro del MITECO');
   else { failures.push('noscript'); console.log('  ✗ sin JS: no hay <noscript> o no se ve el mensaje'); }
+}
+
+console.log('(c2) H12: si el arranque falla, aviso en la página (se simula un payload ilegible)');
+{
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  await ctx.addInitScript(() => {
+    const parse = JSON.parse;
+    JSON.parse = function (s) { if (typeof s === 'string' && s.length > 100000) throw new SyntaxError('payload ilegible (prueba)'); return parse.apply(this, arguments); };
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message || e)));
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(500);
+  const box = await page.$('.start-error[role="alert"]');
+  const txt = box ? await box.textContent() : '';
+  const href = box ? await box.$eval('a', (a) => a.href).catch(() => '') : '';
+  await ctx.close();
+  if (box && /No se ha podido cargar el visor/.test(txt) && /miteco\.gob\.es/.test(href) && !errors.length)
+    console.log('  ✓ aviso «No se ha podido cargar el visor…» con enlace al MITECO, sin error sin capturar');
+  else { failures.push('arranque'); console.log('  ✗ aviso: ' + (txt || 'no aparece') + ' | enlace ' + href + ' | errores ' + errors.join(' | ')); }
 }
 
 await browser.close();

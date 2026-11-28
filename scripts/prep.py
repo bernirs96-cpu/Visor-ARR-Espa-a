@@ -750,10 +750,18 @@ def read_groups(path: Path, data: dict, mostrar_desarrollados_para: bool | None 
     return sorted(out, key=lambda g: g["id"])
 
 
-def build_site(data: dict, geo: dict, out: Path, groups: list[dict] | None = None) -> Path:
+# Solo la usa el visor de artifacts de claude.ai (contenido hasta los bordes). En la salida para
+# Vercel no hace nada y delata la herramienta (H16): se quita salvo con --artifact.
+ARTIFACT_META = '<meta name="claude:viewport-fit-sides" content="cover">'
+
+
+def build_site(data: dict, geo: dict, out: Path, groups: list[dict] | None = None, artifact: bool = False) -> Path:
     geo_out = {k: v for k, v in geo.items() if k not in ("provinces", "origin")}
     geo_out["provinces"] = [{"code": p["code"], "d": p["d"]} for p in geo["provinces"]]
     html = (WEB / "index.html").read_text(encoding="utf-8")
+    _require(html.count(ARTIFACT_META) == 1, "web/index.html: falta la <meta> del visor de artifacts o está repetida")
+    if not artifact:
+        html = re.sub(r"[ \t]*" + re.escape(ARTIFACT_META) + r"\r?\n", "", html)
     css = (WEB / "styles.css").read_text(encoding="utf-8")
     # titulares.js: funciones puras de los titulares (también se prueban en Node), antes de app.js.
     js = (WEB / "titulares.js").read_text(encoding="utf-8") + "\n" + (WEB / "app.js").read_text(encoding="utf-8")
@@ -966,6 +974,8 @@ def main(argv=None) -> int:
     ap.add_argument("--tipos", type=Path, default=DEFAULT_TIPOS, help="reglas del tipo de promotor (tipo, patron, descripcion)")
     ap.add_argument("--mostrar-desarrollados-para", action="store_true",
                     help="incluye en los grupos las sociedades «desarrollado_para» (por defecto, MOSTRAR_DESARROLLADOS_PARA)")
+    ap.add_argument("--artifact", action="store_true",
+                    help="conserva la <meta> del visor de artifacts de claude.ai (para publicar allí; no para Vercel)")
     ap.add_argument("--sin-movimientos", action="store_true",
                     help="genera la página aunque falte data/compradores.json (sin la fecha del listado de movimientos)")
     a = ap.parse_args(argv)
@@ -1002,7 +1012,7 @@ def main(argv=None) -> int:
         check_privacy(df, data)
         geo_stats = add_geocoding(df, map_provinces(df, geo), data, geo)
         groups = read_groups(a.grupos, data, True if a.mostrar_desarrollados_para else None)
-        page = build_site(data, geo, a.out, groups)
+        page = build_site(data, geo, a.out, groups, artifact=a.artifact)
     except DataError as e:
         print(f"ERROR: {e}\nNo se ha generado la página.", file=sys.stderr)
         return 1
