@@ -1,0 +1,5 @@
+# Finales de línea normalizados a LF en el repositorio. En Windows, prep.py escribe CRLF y en Linux LF:
+# así la comprobación de la CI («prep.py regenera lo versionado») no depende del sistema.
+* text=auto
+*.xlsx binary
+*.woff2 binary

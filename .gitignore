@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+tests/screenshots/
+*.log
+.env*
+
+# Datos privados: nombres de personas físicas (privado/) y el listado de movimientos del
+# MITECO, que trae el NIF de cada titular. Se quedan fuera del repositorio aunque sea privado.
+# Sin el listado, pytest salta test_compradores.py y prep.py usa data/compradores.json.
+privado/
+data/raw/listadomovimientos_*.xlsx
+
+# Enlace local con el proyecto de Vercel (no se versiona; dist/ sí, para comprobar que se regenera igual).
+.vercel/

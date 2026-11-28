@@ -1,0 +1,15 @@
+/* Archivo, alojada en la propia página: cargarla desde Google enviaría la IP de cada
+   visitante a un tercero. prep.py sustituye url(fonts/…) por un data: URI.
+   Solo se usa en titulares y rótulos; el texto y las cifras van en la fuente del sistema,
+   que no cuesta nada cargar (medido: el texto corrido en fuente web era lo que más
+   encarecía la carga). Recortada a sus ejes y caracteres con scripts/fonts.py.
+   Archivo: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo),
+   SIL Open Font License 1.1 (https://openfontlicense.org); texto en web/fonts/archivo-OFL.txt. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 600 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url(fonts/archivo.woff2) format("woff2");
+}

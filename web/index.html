@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Absorción de CO₂ en España</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Visor de los proyectos de absorción de CO₂ inscritos en el Registro de huella de carbono del MITECO, agregados por provincia. Datos de proyectos a __FECHA_CORTE__.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 6 17h5l-6 9h22l-6-9h5z' fill='%233b8f48'/%3E%3Crect x='14.5' y='26' width='3' height='4' fill='%23246f37'/%3E%3C/svg%3E">
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow"><span>Registro de huella de carbono · MITECO</span></p>
+  <h1>Proyectos de absorción de CO₂ en España</h1>
+  <p class="lede" id="lede"></p>
+  <nav class="pages" aria-label="Páginas del visor" id="pages">
+    <a href="?" data-pag="resumen">Resumen</a>
+    <a href="?pag=proyectos" data-pag="proyectos">Proyectos</a>
+    <a href="?pag=promotores" data-pag="promotores">Promotores</a>
+    <a href="?pag=metodo" data-pag="metodo">Método</a>
+  </nav>
+</header>
+
+<main id="contenido" tabindex="-1">
+  <section class="filters" aria-label="Filtros" data-pag="resumen proyectos promotores">
+    <div class="f-main">
+      <div class="f f-search">
+        <label for="f-q" class="sr-only">Buscar</label>
+        <input id="f-q" type="search" placeholder="Proyecto, promotor, municipio o codigoPA" autocomplete="off">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <button id="f-toggle" class="btn-more f-toggle" type="button" aria-expanded="false" aria-controls="f-ccaa f-prov f-ces f-more-btn">
+        Filtros <span class="badge" id="f-toggle-n" hidden></span>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="f">
+        <label for="f-ccaa" class="sr-only">Comunidad</label>
+        <select id="f-ccaa"><option value="">Comunidad: todas</option></select>
+      </div>
+      <div class="f">
+        <label for="f-prov" class="sr-only">Provincia</label>
+        <select id="f-prov"><option value="">Provincia: todas</option></select>
+      </div>
+      <div class="f">
+        <label for="f-ces" class="sr-only">Cesión a terceros</label>
+        <select id="f-ces">
+          <option value="">Cesión: todas</option>
+          <option value="ofertable">Cedibles con saldo</option>
+          <option value="confirmar">Por confirmar con el promotor</option>
+          <option value="S">Cede (SÍ)</option>
+          <option value="N">No cede</option>
+          <option value="-">Sin dato</option>
+        </select>
+      </div>
+      <button id="f-more-btn" class="btn-more" type="button" aria-expanded="false" aria-controls="f-more">
+        Más filtros <span class="badge" id="f-more-n" hidden></span>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="f-more" id="f-more" hidden>
+      <div class="f f-muni">
+        <label for="f-muni">Municipio</label>
+        <input id="f-muni" type="search" list="f-muni-list" autocomplete="off" placeholder="p. ej. Forcarei">
+        <datalist id="f-muni-list"></datalist>
+      </div>
+      <div class="f f-years">
+        <span class="lbl" id="l-years">Año de inscripción</span>
+        <div class="pair" role="group" aria-labelledby="l-years">
+          <select id="f-y0" aria-label="Desde"></select>
+          <span aria-hidden="true">a</span>
+          <select id="f-y1" aria-label="Hasta"></select>
+        </div>
+      </div>
+      <div class="f f-num f-disp">
+        <label for="f-disp">Disponibles mín. <span class="u">(t)</span></label>
+        <div class="num-lots">
+          <input id="f-disp" type="text" inputmode="decimal" autocomplete="off" placeholder="p. ej. 1.000">
+          <div class="lots" id="f-lots" role="group" aria-label="Atajos de tamaño de lote">
+            <button type="button" data-v="1000" aria-pressed="false">≥ 1.000 t</button>
+            <button type="button" data-v="5000" aria-pressed="false">≥ 5.000 t</button>
+          </div>
+        </div>
+      </div>
+      <div class="f f-num">
+        <label for="f-ha">Superficie mín. <span class="u">(ha)</span></label>
+        <input id="f-ha" type="text" inputmode="decimal" autocomplete="off" placeholder="p. ej. 2,5">
+      </div>
+      <div class="f f-tipo">
+        <label for="f-tipo">Tipo de promotor</label>
+        <select id="f-tipo"><option value="">Todos</option></select>
+      </div>
+    </div>
+    <div class="f-status-row">
+      <div class="f-status" id="f-status" aria-live="polite"></div>
+      <div class="f-actions">
+        <span class="copy-msg" id="copy-msg" role="status" aria-live="polite"></span>
+        <button id="f-mine" class="btn-ghost btn-mine" type="button" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.6 1.9 4 4.4.5-3.3 3 .9 4.3L8 11.2l-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="currentColor"/></svg>
+          <span>Mi lista (<span id="f-mine-n">0</span>)</span>
+        </button>
+        <button id="f-copy" class="btn-ghost" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Copiar enlace
+        </button>
+        <button id="f-clear" class="btn-ghost" type="button">Limpiar filtros</button>
+      </div>
+    </div>
+    <div class="copy-manual" id="copy-manual" hidden>
+      <label for="copy-url">No se ha podido copiar solo. Copia el enlace:</label>
+      <input id="copy-url" type="text" readonly>
+    </div>
+    <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+  </section>
+
+  <section class="summary" aria-label="Resumen con los filtros actuales" data-pag="resumen">
+    <div class="absor" id="absor">
+      <h2 id="h-absor"><span class="kicker">Estado de la absorción prevista</span><span class="titular" id="t-absor"></span></h2>
+      <div class="ab-meta"><p class="ab-sub" id="ab-sub"></p><p class="blk-date" data-corte="proyectos"></p></div>
+      <svg width="0" height="0" class="ydefs" aria-hidden="true" focusable="false"><defs>
+        <pattern id="ab-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="abp-bg"/><path d="M0 0v7" class="abp-ln"/></pattern>
+      </defs></svg>
+      <div class="ab-chart" id="ab-chart"></div>
+      <div class="ab-tip" id="ab-tip" role="tooltip" hidden></div>
+      <p class="ab-warn" id="ab-warn" role="alert" hidden></p>
+      <ul class="ab-legend" id="ab-legend"></ul>
+      <p class="ab-foot"><span class="ab-line" id="ab-line"></span> <span class="ab-note" id="ab-note"></span></p>
+      <div class="aviso" id="av-exante" role="note" hidden></div>
+      <p class="ab-src" id="ab-src"></p>
+    </div>
+    <div class="kpis" id="kpis" aria-live="polite"></div>
+  </section>
+
+  <section class="panel geo" aria-labelledby="h-map" data-pag="resumen">
+    <div class="panel-head">
+      <div class="map-title">
+        <h2 id="h-map"><span class="kicker" id="k-map">Mapa por provincia</span><span class="titular" id="t-map"></span></h2>
+        <div class="seg seg-view" role="radiogroup" aria-label="Vista del mapa" id="view">
+          <button type="button" role="radio" data-v="prov">Provincias</button>
+          <button type="button" role="radio" data-v="muni">Municipios (aproximado)</button>
+        </div>
+      </div>
+      <p class="blk-date" data-corte="proyectos"></p>
+      <div class="seg-wrap">
+        <span class="label" id="l-metric">Colorear por</span>
+        <div class="seg" role="radiogroup" aria-labelledby="l-metric" id="metric"></div>
+      </div>
+    </div>
+    <div class="geo-grid">
+      <figure class="map-wrap">
+        <div class="map-box">
+          <svg id="map" role="group" aria-label="Mapa de provincias de España" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="zoom" id="zoom" role="group" aria-label="Zoom del mapa" hidden>
+            <button type="button" data-z="in" aria-label="Acercar" aria-disabled="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+            <button type="button" data-z="out" aria-label="Alejar" aria-disabled="true"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+            <button type="button" data-z="reset" aria-label="Ver todo el mapa" aria-disabled="true"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5V2h3M9 2h3v3M12 9v3H9M5 12H2V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+        <figcaption>
+          <div class="legend" id="legend" aria-label="Leyenda"></div>
+          <div class="map-note aviso" id="map-note" role="note" hidden></div>
+        </figcaption>
+        <div class="detail" id="detail" aria-live="polite"></div>
+      </figure>
+      <div class="rank">
+        <h3 id="h-rank"><span class="kicker" id="k-rank">Las 12 primeras provincias</span><span class="titular" id="t-rank"></span></h3>
+        <p class="hint" id="rank-note">Con todos los filtros salvo el de provincia. Pulsa una para filtrar.</p>
+        <ol id="rank" aria-labelledby="h-rank"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel years" aria-labelledby="h-years" id="anios" data-pag="resumen">
+    <div class="panel-head">
+      <h2 id="h-years"><span class="kicker">Inscripciones por año</span><span class="titular" id="t-years"></span></h2>
+      <div class="seg-wrap">
+        <span class="label" id="l-ymetric">Magnitud</span>
+        <div class="seg" role="radiogroup" aria-labelledby="l-ymetric" id="ymetric">
+          <button type="button" role="radio" data-k="n">Proyectos</button>
+          <button type="button" role="radio" data-k="prev">Prevista <span class="u">(t CO₂)</span></button>
+          <button type="button" role="radio" data-k="disp">Disponible <span class="u">(t CO₂)</span></button>
+        </div>
+      </div>
+    </div>
+    <p class="blk-date" data-corte="proyectos"></p>
+    <p class="hint" id="y-hint">Con todos los filtros salvo el de años. Pulsa una barra para ver solo ese año; otra vez, para volver a todos.</p>
+    <div class="ychart" id="ychart"></div>
+    <div class="ylegend" id="ylegend"></div>
+    <p class="ynote" id="ynote"></p>
+    <details class="ydetails">
+      <summary>Ver los datos del gráfico en una tabla</summary>
+      <div id="ytable" class="table-scroll ytable" tabindex="0" aria-label="Datos del gráfico (desplazable)"></div>
+    </details>
+  </section>
+
+  <section class="panel pareto" aria-labelledby="h-conc" id="concentracion" data-pag="resumen">
+    <div class="panel-head">
+      <h2 id="h-conc"><span class="kicker">Concentración</span><span class="titular" id="t-conc"></span></h2>
+      <div class="c-controls">
+        <div class="seg-wrap">
+          <span class="label" id="l-cmetric">Magnitud</span>
+          <div class="seg" role="radiogroup" aria-labelledby="l-cmetric" id="cmetric">
+            <button type="button" role="radio" data-k="prev">Prevista</button>
+            <button type="button" role="radio" data-k="disp">Disponibles</button>
+            <button type="button" role="radio" data-k="ret">Retiradas</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <span class="label" id="l-ctramo">Tramo</span>
+          <div class="seg" role="radiogroup" aria-labelledby="l-ctramo" id="ctramo">
+            <button type="button" role="radio" data-k="10">Top 10</button>
+            <button type="button" role="radio" data-k="50">Top 50 %</button>
+            <button type="button" role="radio" data-k="todos">Todos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="blk-date" data-corte="proyectos"></p>
+    <p class="hint" id="c-hint">Con todos los filtros. Pasa el ratón, toca o recorre con las flechas para ver cada proyecto; pulsa, o Enter, para abrir su ficha.</p>
+    <svg width="0" height="0" class="ydefs" aria-hidden="true" focusable="false"><defs>
+      <pattern id="c-dots" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" class="cdp-bg"/><circle cx="2" cy="2" r="0.9" class="cdp-dot"/></pattern>
+    </defs></svg>
+    <p class="c-cap" id="c-cap-top"></p>
+    <div class="c-box">
+      <div class="cchart" id="cchart" role="slider" aria-describedby="c-keys" aria-orientation="horizontal"></div>
+      <div class="c-tip" id="c-tip" hidden></div>
+    </div>
+    <span class="sr-only" id="c-keys">Flechas: proyecto siguiente o anterior. Re Pág y Av Pág: de 10 en 10. Inicio y Fin: primero y último. Enter: abrir la ficha.</span>
+    <p class="c-cap" id="c-cap-bot"></p>
+    <ul class="c-legend" id="c-legend"></ul>
+    <details class="ydetails cdetails" id="cdetails">
+      <summary>Ver los proyectos del tramo en una tabla</summary>
+      <div id="ctable" class="table-scroll ytable" tabindex="0" aria-label="Proyectos del tramo (desplazable)"></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="h-table" id="tabla" data-pag="proyectos promotores">
+    <div class="panel-head">
+      <div class="t-title">
+        <h2 id="h-table" tabindex="-1">Proyectos</h2>
+      </div>
+      <div class="t-tools">
+        <p class="blk-date" data-corte="proyectos"></p>
+        <p class="hint" id="t-count"></p>
+        <button id="t-csv" class="btn-ghost" type="button" hidden>
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0-3-3m3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Exportar CSV de la lista
+        </button>
+      </div>
+    </div>
+    <div class="aviso av-tabla" id="av-ces" role="note" hidden></div>
+    <div class="table-wrap" id="table-wrap">
+      <div class="table-scroll" tabindex="0" aria-label="Tabla de proyectos (desplazable)">
+        <table id="table">
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <ul class="cards" id="cards" aria-label="Proyectos" hidden></ul>
+    <p class="conc" id="conc" hidden></p>
+    <div class="gbar" id="gbar" hidden>
+      <button type="button" class="switch" role="switch" id="g-switch" aria-checked="false">
+        <span class="sw" aria-hidden="true"></span>Agrupar sociedades vinculadas
+      </button>
+    </div>
+    <div class="table-wrap" id="ptable-wrap" hidden>
+      <div class="table-scroll" tabindex="0" aria-label="Tabla de promotores (desplazable)">
+        <table id="ptable">
+          <thead><tr id="pthead"></tr></thead>
+          <tbody id="ptbody"></tbody>
+          <tfoot id="ptfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+    <ul class="cards" id="pcards" aria-label="Promotores" hidden></ul>
+    <p class="tha-note" id="tha-note" hidden></p>
+    <p class="gnote" id="gnote" hidden>La pertenencia a un grupo no consta en el registro del MITECO; procede de información facilitada por el propietario del visor.</p>
+    <nav class="pager" aria-label="Paginación" id="pager"></nav>
+  </section>
+
+  <section class="notes" aria-labelledby="h-notes" id="metodo" data-pag="metodo">
+    <h2 id="h-notes" tabindex="-1">Notas de método</h2>
+    <div id="notes"></div>
+  </section>
+</main>
+
+<footer class="page-foot">
+  <p>Fuente: <a href="https://www.miteco.gob.es/es/cambio-climatico/temas/mitigacion-politicas-y-medidas/registro-huella.html" rel="noopener" target="_blank">MITECO · Registro de huella de carbono, compensación y proyectos de absorción de CO₂</a>. Límites provinciales: <a href="https://github.com/codeforamerica/click_that_hood" rel="noopener" target="_blank">codeforamerica/click_that_hood</a>, simplificados. Límites municipales (centro de cada municipio): obra derivada de Líneas límite municipales del IGN, CC BY 4.0 <a href="https://www.ign.es" rel="noopener" target="_blank">ign.es</a>, vía <a href="https://github.com/martgnz/es-atlas" rel="noopener" target="_blank">es-atlas</a> 0.6.0 (MIT, 2024). Elaboración propia; no es una publicación oficial.</p>
+</footer>
+</div>
+
+<div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-label="Ficha del proyecto" tabindex="-1" hidden></aside>
+
+<!--__GRUPOS__-->
+<script type="application/json" id="payload">/*__PAYLOAD__*/</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

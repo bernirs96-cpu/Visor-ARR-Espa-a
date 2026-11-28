@@ -1,0 +1,18 @@
+tipo,patron,descripcion
+intermediario,,(sin reglas: solo por nombre exacto revisado a mano; candidatas en informe_tipos_promotor.md)
+comunidad_montes,\bC ?M ?V ?M ?C\b,"siglas CMVMC, también con puntos (C.M.V.M.C.)"
+comunidad_montes,\bM ?V ?M ?C\b,siglas MVMC (monte vecinal en mano común)
+comunidad_montes,\bCOMUNIDADE? D[EO]S? MONTES\b,"«comunidad de montes», «comunidade de montes», «comunidade dos montes»"
+comunidad_montes,\bMONTES? VECINA(L|IS|LES)\b,"«monte vecinal», «montes veciñais», «montes vecinales»"
+comunidad_montes,\bMANO? COMUN\b,"«en mano común», «en man común»"
+comunidad_montes,^CMA MONTES ABERTAIS\b|\bMONTES? ABERTA(L|IS)\b,"montes abertais (CMA, «monte abertal»)"
+ayuntamiento,^(EXCMO |ILMO )?(AYUNTAMIENTO|AYTO|CONCELLO|AJUNTAMENT|UDALA)\b,"empieza por «Ayuntamiento», «Ayto.», «Concello», «Ajuntament» o «Udala»"
+ayuntamiento,^ATUNTAMIENTO DE EJEA DE LOS CABALLEROS$,caso concreto: errata del registro («Atuntamiento»)
+fundacion_asociacion,\bFUNDACI(ON|O)\b|\bFUNDAZIOA\b,"«fundación», «fundació», «fundazioa»"
+fundacion_asociacion,\bASOCIACI(ON|O)\b|\bASSOCIACIO\b,"«asociación», «associació»"
+empresa,\b(SL|SLU|SLL|SLNE|SA|SAU|SAL|SCOOP|SCL|SAT)\b,"forma jurídica abreviada: SL, SLU, SA, SAU, S. Coop., SAT…"
+empresa,\bS (L|A)( U)?\b,"forma jurídica con espacios: «S. L.», «S. A. U.»"
+empresa,\bS COOP\b|\bSOCIEDAD (LIMITADA|ANONIMA|COOPERATIVA|COOP)\b,"forma jurídica escrita: «sociedad limitada», «sociedad coop.»"
+empresa,\bCB\b|\bC B\b|\bCOMUNIDAD DE BIENES\b,comunidad de bienes (C.B.)
+empresa,\bBV\b|\bGMBH\b|\bLTD\b|\bSRL\b|\bSPA\b|\bSAS\b,"formas jurídicas extranjeras: B.V., GmbH, Ltd., S.r.l., S.p.A., SAS"
+empresa,^KODAMA SPIRITSL$,caso concreto: en el registro la forma jurídica va pegada al nombre («SPIRITS.L.»)

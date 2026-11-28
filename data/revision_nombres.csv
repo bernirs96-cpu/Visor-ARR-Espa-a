@@ -1,0 +1,28 @@
+tipo,estado,senal,nif,clave_a,nombre_a,movs_a,t_a,clave_b,nombre_b,movs_b,t_b
+clave_con_varios_nif,sin revisar,"misma clave de nombre con NIF distintos: unido por clave (regla), ¿son la misma entidad?",2 NIF distintos,cosuenda energia 2,,,,,,,
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,agrimur,"AGRIMUR, S.A",1,68,agrimur explotaciones,"AGRIMUR EXPLOTACIONES, S.L.",2,48
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,albie,ALBIE,3,219,albie canarias 2024,ALBIE CANARIAS 2024,1,33
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,albie,ALBIE,3,219,albie servicios,"ALBIE SERVICIOS, S.L.U.",1,33
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,caixabank,"CAIXABANK, S.A.",18,10239,caixabank advanced business analytics,"CaixaBank Advanced Business Analytics, S.A.U",1,19
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,caixabank,"CAIXABANK, S.A.",18,10239,caixabank asset management,"CAIXABANK ASSET MANAGEMENT SGIIC, SAU",1,64
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,caixabank,"CAIXABANK, S.A.",18,10239,caixabank facilities management,CAIXABANK FACILITIES MANAGEMENT S.A.,1,84
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,caixabank,"CAIXABANK, S.A.",18,10239,caixabank operational services,CAIXABANK OPERATIONAL SERVICES S.A.U,1,28
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,caixabank,"CAIXABANK, S.A.",18,10239,caixabank payments consumer efc ep,"CAIXABANK PAYMENTS & CONSUMER , E.F.C. E.P., S.A.U",1,393
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,caixabank,"CAIXABANK, S.A.",18,10239,caixabank tech,CAIXABANK TECH S.L.U.,1,96
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,cellnex telecom,CELLNEX TELECOM S.A.,1,3,cellnex telecom espana,"CELLNEX TELECOM ESPAÑA, S.L.",1,150
+alias,pendiente,un nombre empieza por el otro,ninguno tiene NIF,cmvmc de paradela,CMVMC DE PARADELA,2,1186,cmvmc de paradela de bemil,CMVMC DE PARADELA DE BEMIL,25,5875
+alias,pendiente,un nombre empieza por el otro,ninguno tiene NIF,epson,EPSON S.L.U.,1,1,epson iberica,EPSON IBÉRICA S.A.U.,1,2
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,ferrovial,FERROVIAL,2,436,ferrovial corporacion,"FERROVIAL CORPORACION, S.A.",8,675
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,finsolutia,FINSOLUTIA S.A.,1,25,finsolutia spain,"FINSOLUTIA SPAIN, S.L.",2,17
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,kyb advanced manufacturing,KYB ADVANCED MANUFACTURING S.A.U.,2,723,kyb advanced manufacturing spain,"KYB ADVANCED MANUFACTURING SPAIN, S.A.U.",2,822
+alias,pendiente,un nombre empieza por el otro,solo uno tiene NIF,la palette rouge,"LA PALETTE ROUGE, S.A.U.",1,500,la palette rouge iberica,"LA PALETTE ROUGE IBERICA, S.A.",5,1600
+alias,rechazado,parecido de texto 0.88,NIF distintos,asch infraestructuras y servicios,"ASCH INFRAESTRUCTURAS Y SERVICIOS, S.A.",1,1148,gaimaz infraestructuras y servicios,"GAIMAZ INFRAESTRUCTURAS Y SERVICIOS, S.A.",1,12
+alias,rechazado,un nombre empieza por el otro,NIF distintos,cinelux,"CINELUX, S.A.U.",3,281,cinelux bcn,"CINELUX BCN, S.L.U.",3,24
+alias,rechazado,un nombre empieza por el otro,NIF distintos,disfrimur,"DISFRIMUR S.L,",7,1850,disfrimur logistica,"DISFRIMUR LOGÍSTICA, S.L.",4,55
+alias,rechazado,un nombre empieza por el otro,NIF distintos,eulen,"EULEN, S.A.",11,559,eulen centro especial de empleo,"EULEN CENTRO ESPECIAL DE EMPLEO, S.A.",1,5
+alias,rechazado,un nombre empieza por el otro,NIF distintos,eulen,"EULEN, S.A.",11,559,eulen seguridad,"EULEN SEGURIDAD, S.A.",4,35
+alias,rechazado,un nombre empieza por el otro,NIF distintos,eulen,"EULEN, S.A.",11,559,eulen servicios sociosanitarios,"EULEN SERVICIOS SOCIOSANITARIOS, S.A.",1,18
+alias,rechazado,un nombre empieza por el otro,NIF distintos,generacion renovable del norte,"GENERACIÓN RENOVABLE DEL NORTE, S.L.",1,1,generacion renovable del norte 5,"GENERACIÓN RENOVABLE DEL NORTE 5, S.L.",1,1
+alias,rechazado,un nombre empieza por el otro,NIF distintos,kinolux,"KINOLUX, S.L.",3,29,kinolux canarias,"KINOLUX CANARIAS, S.L.",2,3
+alias,rechazado,un nombre empieza por el otro,NIF distintos,kinolux,"KINOLUX, S.L.",3,29,kinolux madrid,"KINOLUX MADRID, S.L.",3,6
+alias,rechazado,parecido de texto 0.88,NIF distintos,medina mayrit banos arabes,"MEDINA MAYRIT BAÑOS ÁRABES, S.L.",1,10,medina nazari banos arabes,"MEDINA NAZARÍ BAÑOS ÁRABES, S.L.",1,10

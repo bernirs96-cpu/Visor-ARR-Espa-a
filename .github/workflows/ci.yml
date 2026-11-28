@@ -1,0 +1,59 @@
+# CI del visor (tanda B de informe_revision_backend.md). Se ejecuta en cada push y en cada pull request.
+# No despliega nada. Comprueba cuatro cosas:
+# 1. Que no hay ningún fichero privado en el repositorio.
+# 2. Que prep.py regenera exactamente lo versionado (dist/, data/geo/ e informe_tipos_promotor.md).
+# 3. pytest y las pruebas de node.
+# 4. Las comprobaciones en Chrome de la tanda 12 y de la revisión.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ningún fichero privado versionado
+        run: |
+          if git ls-files | grep -E -i '(^|/)privado/|listadomovimientos|personas_fisicas|\.env'; then
+            echo "::error::Hay ficheros privados en el repositorio (arriba). Quítalos con git rm --cached y revisa .gitignore."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install -r requirements.txt
+          npm ci
+
+      - name: Regenerar y comprobar que no cambia nada
+        run: |
+          python -X utf8 scripts/prep.py
+          git diff --stat --exit-code
+          test -z "$(git status --porcelain)" || { git status --porcelain; echo "::error::prep.py no regenera lo versionado"; exit 1; }
+
+      - name: pytest
+        run: python -X utf8 -m pytest -p no:cacheprovider
+
+      - name: Pruebas de node
+        run: |
+          npm run -s test:titulares
+          npm run -s test:csv
+
+      - name: Comprobaciones en Chrome
+        run: |
+          npm run -s check:tanda12
+          npm run -s check:revision

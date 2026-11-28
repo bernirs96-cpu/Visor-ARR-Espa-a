@@ -1,0 +1,25 @@
+{
+  "name": "visor-absorcion-co2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node tests/check_page.mjs",
+    "check:ficha": "node tests/check_ficha.mjs",
+    "check:promotores": "node tests/check_promotores.mjs",
+    "bench": "node tests/bench.mjs",
+    "inp": "node tests/inp.mjs dist/index.html",
+    "check:titulares": "node tests/check_titulares.mjs",
+    "test:titulares": "node --test tests/test_titulares.mjs",
+    "check:concentracion": "node tests/check_concentracion.mjs",
+    "check:paginas": "node tests/check_paginas.mjs",
+    "check:tanda12": "node tests/check_tanda12.mjs",
+    "test:csv": "node --test tests/test_csv.mjs",
+    "check:revision": "node tests/check_revision.mjs"
+  },
+  "devDependencies": {
+    "d3-geo": "3.1.1",
+    "es-atlas": "0.6.0",
+    "playwright-core": "1.56.1",
+    "topojson-client": "3.1.0"
+  }
+}
