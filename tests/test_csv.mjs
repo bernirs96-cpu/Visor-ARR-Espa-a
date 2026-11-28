@@ -1,7 +1,7 @@
 // csvCell (web/app.js): escape de las celdas del CSV exportado, incluida la inyección de fórmulas.
 // La función está dentro del IIFE de app.js: se extrae su código fuente y se evalúa aparte.
-// Los casos marcados `todo` son el hallazgo H8 de informe_revision_backend.md: hoy fallan.
-// node:test los muestra como pendientes y no rompe la batería. Cuando pasen, quitar el `todo`.
+// El «-» inicial y los signos de ancho completo son el hallazgo H8 de informe_revision_backend.md,
+// arreglado en la revisión del 28/11/2026.
 // Uso: npm run test:csv
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import vm from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(resolve(root, 'web/app.js'), 'utf8');
-const m = src.match(/\n( *)function csvCell\(v\) \{[\s\S]*?\n\1\}/);
+const m = src.match(/\n( *)var CSV_FORMULA[^\n]*\n\1function csvCell\(v\) \{[\s\S]*?\n\1\}/);
 assert.ok(m, 'no se encuentra function csvCell en web/app.js');
 const ctx = {};
 vm.runInNewContext(m[0] + '\nthis.csvCell = csvCell;', ctx);
@@ -38,13 +38,13 @@ test('fórmulas con = + @ tabulador y CR: se antepone apóstrofo', () => {
   }
 });
 
-test('fórmulas con - inicial (H8)', { todo: 'H8: csvCell no neutraliza «-»' }, () => {
+test('fórmulas con - inicial (H8)', () => {
   for (const s of ['-1+1', "-2+3+cmd|' /C calc'!A0"]) {
     assert.ok(neutralizada(s), JSON.stringify(s) + ' → ' + JSON.stringify(csvCell(s)));
   }
 });
 
-test('signos de ancho completo ＝ ＋ － ＠ (H8)', { todo: 'H8: csvCell no neutraliza los signos de ancho completo' }, () => {
+test('signos de ancho completo ＝ ＋ － ＠ (H8)', () => {
   for (const s of ['＝1+1', '＋1+1', '－1+1', '＠SUM(A1)']) {
     assert.ok(neutralizada(s), JSON.stringify(s) + ' → ' + JSON.stringify(csvCell(s)));
   }

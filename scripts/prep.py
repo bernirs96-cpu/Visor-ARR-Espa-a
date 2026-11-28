@@ -19,6 +19,7 @@ import numbers
 import re
 import sys
 import unicodedata
+from collections import Counter
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -174,6 +175,18 @@ class DataError(Exception):
 def _require(cond, msg: str) -> None:
     if not cond:
         raise DataError(msg)
+
+
+def csv_row(r: dict, where: str) -> dict:
+    """Fila de csv.DictReader con claves y valores sin espacios a los lados.
+
+    Una fila con más campos que columnas (típico: una coma sin comillas en un texto libre)
+    deja los sobrantes bajo la clave None; sin esta comprobación, el .strip() fallaba con un
+    AttributeError en vez de decir qué línea está mal.
+    """
+    _require(None not in r, f"{where}: tiene más campos que columnas (¿una coma sin comillas en un texto? "
+             "Pon ese texto entre comillas dobles)")
+    return {k.strip(): (v or "").strip() for k, v in r.items()}
 
 
 def _is_blank(v) -> bool:
@@ -563,6 +576,12 @@ def build_data(df: pd.DataFrame, header: dict, bajas: int, geo: dict) -> dict:
     ccaa = df["ccaa"].map(CCAA_SHORT.get)
     missing = sorted(df.loc[ccaa.isna(), "ccaa"].unique())
     _require(not missing, f"CCAA sin nombre corto (añádelas a CCAA_SHORT): {missing}")
+    # codigoPA identifica cada proyecto en la página (#p=, ids=, Mi lista): tiene que ser único y no estar vacío.
+    # La geocodificación también lo exige, pero más tarde y con un mensaje que no dice cuál falla.
+    vacios = [int(f) for f, c in zip(df["_fila"], df["codigo_pa"]) if not c]
+    _require(not vacios, f"Proyectos sin codigoPA (filas de Excel {vacios[:5]})")
+    rep = sorted(c for c, n in Counter(df["codigo_pa"]).items() if n > 1)
+    _require(not rep, f"codigoPA repetido en {len(rep)} caso(s): {rep[:5]}")
     prov_ccaa = {p["code"]: p["ccaa"] for p in geo["provinces"]}
     wrong = sorted({(c, a) for c, a in zip(codes, ccaa) if prov_ccaa[c] != a})
     _require(not wrong, f"Provincia y CCAA no casan: {wrong}")
@@ -692,7 +711,7 @@ def read_groups(path: Path, data: dict, mostrar_desarrollados_para: bool | None 
         reader = csv.DictReader(fh)
         _require(reader.fieldnames is not None and [c.strip() for c in reader.fieldnames] == GRUPOS_COLS,
                  f"{path.name}: las columnas deben ser {', '.join(GRUPOS_COLS)} (hay: {reader.fieldnames})")
-        rows = [(i, {k.strip(): (v or "").strip() for k, v in r.items()}) for i, r in enumerate(reader, start=2)]
+        rows = [(i, csv_row(r, f"{path.name}, línea {i}")) for i, r in enumerate(reader, start=2)]
     rows = [(i, r) for i, r in rows if any(r.values())]
     if not rows:
         return None
@@ -839,7 +858,7 @@ def read_tipos(path: Path) -> list[dict]:
         reader = csv.DictReader(fh)
         _require(reader.fieldnames is not None and [c.strip() for c in reader.fieldnames] == TIPOS_COLS,
                  f"{path.name}: las columnas deben ser {', '.join(TIPOS_COLS)} (hay: {reader.fieldnames})")
-        rows = [(i, {k.strip(): (v or "").strip() for k, v in r.items()}) for i, r in enumerate(reader, start=2)]
+        rows = [(i, csv_row(r, f"{path.name}, línea {i}")) for i, r in enumerate(reader, start=2)]
     codes = [c for c, _ in TIPOS if c != "otros"]
     rules = []
     for line, r in rows:
@@ -947,6 +966,8 @@ def main(argv=None) -> int:
     ap.add_argument("--tipos", type=Path, default=DEFAULT_TIPOS, help="reglas del tipo de promotor (tipo, patron, descripcion)")
     ap.add_argument("--mostrar-desarrollados-para", action="store_true",
                     help="incluye en los grupos las sociedades «desarrollado_para» (por defecto, MOSTRAR_DESARROLLADOS_PARA)")
+    ap.add_argument("--sin-movimientos", action="store_true",
+                    help="genera la página aunque falte data/compradores.json (sin la fecha del listado de movimientos)")
     a = ap.parse_args(argv)
     # Con la salida redirigida (log, CI, tarea programada) Windows usa cp1252 y
     # print("→") fallaría después de haber escrito la página.
@@ -962,11 +983,17 @@ def main(argv=None) -> int:
         bajas = count_bajas(book)
         geo = build_geometry(a.geojson)
         data = build_data(df, header, bajas, geo)
+        # Solo la fecha del listado de movimientos, para fecharlo aparte. Sin data/compradores.json
+        # (lo genera scripts/compradores.py) la página saldría distinta sin avisar: se para, salvo
+        # que se pida a propósito con --sin-movimientos.
         comp = ROOT / "data" / "compradores.json"
-        if comp.exists():  # solo la fecha del listado de movimientos, para fecharlo aparte
+        if comp.exists():
             fm = json.loads(comp.read_text(encoding="utf-8")).get("meta", {}).get("fecha_movimientos")
-            if fm:
-                data["meta"]["fecha_movimientos"] = fm
+            _require(fm, f"{comp.name} no trae meta.fecha_movimientos: vuelve a generarlo con scripts/compradores.py")
+            data["meta"]["fecha_movimientos"] = fm
+        else:
+            _require(a.sin_movimientos, f"Falta {comp.relative_to(ROOT).as_posix()}: genéralo antes con "
+                     "`python scripts/compradores.py`, o ejecuta prep.py con --sin-movimientos para publicar sin la fecha de movimientos")
         rules = read_tipos(a.tipos)
         clasif = classify_tipos(data, rules)
         add_tipos(data, clasif)

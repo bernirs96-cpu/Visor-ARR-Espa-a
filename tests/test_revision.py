@@ -3,7 +3,8 @@
 Hay dos clases:
 - Guardas que deben pasar ya: lo que hay en dist/ no contiene NIF, correos ni teléfonos
   de contacto, y solo están los ficheros previstos.
-- Hallazgos aún sin arreglar, marcados `xfail(strict=True)` con su ID (H3, H6, H13).
+- Hallazgos aún sin arreglar, marcados `xfail(strict=True)` con su ID (hoy, solo H3). H6 y H13
+  se arreglaron en la revisión del 28/11/2026 y sus pruebas son ya normales.
   Fallan a propósito. Cuando se arregle el código pasarán, pytest dará XPASS y
   romperá la batería: en ese momento hay que quitar la marca.
 
@@ -146,27 +147,70 @@ def test_check_privacy_para_un_nif_sembrado(df, xlsx, geo, nif):
     raise AssertionError("check_privacy no ha parado con un NIF en la descripción")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="H13: no se comprueba que codigoPA sea único")
 def test_codigo_pa_duplicado_para(df, xlsx, geo):
-    """Mismo número de filas y mismos totales: solo cambia un codigoPA por el de otra fila."""
+    """H13: mismo número de filas y mismos totales; solo cambia un codigoPA por el de otra fila.
+
+    Antes ya lo paraba la geocodificación, pero más tarde y con «tiene que dar exactamente una fila
+    por proyecto», sin decir cuál. Ahora build_data lo dice."""
     df2 = df.copy()
-    df2.loc[df2.index[1], "codigo_pa"] = df2.loc[df2.index[0], "codigo_pa"]
-    try:
-        header = prep.read_header(xlsx)
-        prep.check_totals(df2, header)
-        prep.build_data(df2, header, prep.count_bajas(xlsx), geo)
-    except prep.DataError as e:
-        assert "codigo" in str(e).lower()
-        return
-    raise AssertionError("un codigoPA duplicado no para la generación")
+    pa = df2.loc[df2.index[0], "codigo_pa"]
+    df2.loc[df2.index[1], "codigo_pa"] = pa
+    with pytest.raises(prep.DataError, match="codigoPA repetido.*" + re.escape(pa)):
+        prep.build_data(df2, prep.read_header(xlsx), prep.count_bajas(xlsx), geo)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="H6: sin data/compradores.json prep.py termina con código 0 y otra página")
-def test_sin_compradores_json_para(tmp_path, monkeypatch):
+def test_codigo_pa_vacio_para(df, xlsx, geo):
+    df2 = df.copy()
+    df2.loc[df2.index[3], "codigo_pa"] = ""
+    with pytest.raises(prep.DataError, match="sin codigoPA"):
+        prep.build_data(df2, prep.read_header(xlsx), prep.count_bajas(xlsx), geo)
+
+
+def _main_sin_compradores(tmp_path, monkeypatch, *args):
     raiz = tmp_path / "raiz"
     (raiz / "data").mkdir(parents=True)  # sin compradores.json
     monkeypatch.setattr(prep, "ROOT", raiz)
     monkeypatch.setattr(geocode, "write", lambda *a, **k: None)  # no reescribir data/geo/ del repo
-    rc = prep.main(["--out", str(tmp_path / "dist")])
-    assert rc != 0, "prep.py ha generado la página sin el listado de movimientos"
+    return prep.main(["--out", str(tmp_path / "dist"), *args])
+
+
+def test_sin_compradores_json_para(tmp_path, monkeypatch, capsys):
+    """H6: sin data/compradores.json, prep.py para con un mensaje y no escribe la página."""
+    assert _main_sin_compradores(tmp_path, monkeypatch) == 1
+    assert "compradores.json" in capsys.readouterr().err
+    assert not (tmp_path / "dist" / "index.html").exists()
+
+
+def test_sin_movimientos_a_proposito(tmp_path, monkeypatch):
+    """Con --sin-movimientos se genera igual, sin la fecha de movimientos."""
+    assert _main_sin_compradores(tmp_path, monkeypatch, "--sin-movimientos") == 0
+    d = json.loads((tmp_path / "dist" / "data.json").read_text(encoding="utf-8"))
+    assert "fecha_movimientos" not in d["meta"]
+
+
+# ---------------------------------------------------------------- CSV revisados a mano
+
+_CSV_CON_COMA = {
+    "tipos": ("tipo,patron,descripcion\n", "empresa,\\bSLU\\b,forma jurídica, sin comillas\n"),
+    "grupos": ("grupo,sociedad_registral,relacion,criterio,fuente\n", "X,KODAMA SPIRITS.L.,propia,mismo grupo, según su web,web\n"),
+}
+
+
+@pytest.mark.parametrize("cual", sorted(_CSV_CON_COMA))
+def test_csv_con_una_coma_sin_comillas_da_un_error_claro(tmp_path, cual):
+    """Antes: AttributeError ('NoneType' object has no attribute 'strip'). Ahora: la línea y qué hacer."""
+    head, row = _CSV_CON_COMA[cual]
+    p = tmp_path / f"{cual}.csv"
+    p.write_text(head + row, encoding="utf-8")
+    leer = {"tipos": lambda: prep.read_tipos(p),
+            "grupos": lambda: prep.read_groups(p, {"promotor_keys": ["KODAMA SPIRITSL"]})}[cual]
+    with pytest.raises(prep.DataError, match=r"línea 2: tiene más campos que columnas"):
+        leer()
+
+
+def test_csv_de_compradores_con_una_coma_sin_comillas(tmp_path):
+    import compradores as cp
+    p = tmp_path / "alias.csv"
+    p.write_text("clave_variante,clave_canonica,estado,motivo\na,b,pendiente,dudoso, revisar\n", encoding="utf-8")
+    with pytest.raises(prep.DataError, match=r"alias.csv, línea 2: tiene más campos"):
+        cp._read_csv(p, ["clave_variante", "clave_canonica", "estado", "motivo"])

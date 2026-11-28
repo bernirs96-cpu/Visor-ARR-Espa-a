@@ -406,7 +406,8 @@ def _read_csv(path: Path, cols: list[str]) -> list[dict]:
     with path.open(encoding="utf-8", newline="") as fh:
         rd = csv.DictReader(fh)
         _require(rd.fieldnames and all(c in rd.fieldnames for c in cols), f"{path.name}: columnas esperadas {cols}, hay {rd.fieldnames}")
-        return [{k: (v or "").strip() for k, v in r.items()} for r in rd if any((v or "").strip() for v in r.values())]
+        rows = [prep.csv_row(r, f"{path.name}, línea {i}") for i, r in enumerate(rd, start=2)]
+        return [r for r in rows if any(r.values())]
 
 
 class UF:
@@ -978,7 +979,7 @@ def make_report(R: dict) -> str:
     w("")
     nl = cross["_no_localizados"]
     pct = {k: cross[k] for k in SHEETS}
-    w(f"- **Cabeceras**: las cifras de las tres hojas y la bolsa cuadran exactamente con el fichero; si no cuadrasen, el script para.")
+    w("- **Cabeceras**: las cifras de las tres hojas y la bolsa cuadran exactamente con el fichero; si no cuadrasen, el script para.")
     w(f"- **Cruce**: compensaciones {_p(pct['compensaciones']['pct_t'])} de las t, cancelaciones {_p(pct['cancelaciones']['pct_t'])}, "
       f"traspasos {_p(pct['traspasos']['pct_t'])}.")
     npf = sum(1 for c in comp.values() if c["tipo"] == "persona")

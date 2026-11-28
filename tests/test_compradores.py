@@ -1,6 +1,5 @@
 """Datos de compradores (scripts/compradores.py): cabeceras, privacidad, sumas y reglas de nombres."""
 import json
-import re
 
 import pandas as pd
 import pytest

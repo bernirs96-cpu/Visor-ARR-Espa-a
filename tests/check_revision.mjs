@@ -1,7 +1,8 @@
 // Revisión backend (informe_revision_backend.md), en Chrome headless sobre dist/index.html:
 // - H1 (arreglado en la tanda A): parámetros del enlace con nombres de propiedades de Object.prototype
 //   (__proto__, constructor, toString…). Se validan con own(): ahora son controles.
-// - H12: la página sin JavaScript.
+// - El campo «Municipio» con «constructor» o «__proto__» tecleados (revisión del 28/11/2026).
+// - H12 (arreglado el 28/11/2026): la página sin JavaScript muestra un <noscript>.
 // Cada caso debe cumplir: la página arranca, muestra los 1.377 proyectos, avisa del valor ignorado y la consola queda limpia.
 // Los casos «pendiente» son hallazgos sin arreglar: hoy fallan y no rompen la batería. Si uno pasa, se avisa
 // («ya pasa») y la batería falla, para quitarlo de pendientes. Los de «control» deben pasar siempre.
@@ -104,7 +105,31 @@ console.log('(b2) H1 después de cargar: Mi lista guardada, cambio de ancla y At
   else console.log('  ✓ Mi lista con __proto__/constructor/toString: se ignoran con aviso; #p=__proto__ no abre ficha; Atrás a pag=__proto__ → Resumen; consola limpia');
 }
 
-console.log('(c) H12: sin JavaScript');
+console.log('(b3) Campo «Municipio» con nombres de Object.prototype tecleados (revisión del 28/11/2026)');
+for (const t of ['constructor', '__proto__']) {
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message || e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(BASE + '?pag=proyectos', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#pages a[aria-current="page"]', { timeout: 5000 });
+  if (!(await page.isVisible('#f-muni')) && (await page.isVisible('#f-more-btn'))) await page.click('#f-more-btn');
+  await page.fill('#f-muni', t);
+  await page.dispatchEvent('#f-muni', 'change');
+  await page.waitForTimeout(300);
+  const invalid = await page.getAttribute('#f-muni', 'aria-invalid');
+  const kpi = await page.$eval('.kpi .v', (v) => v.textContent);
+  await ctx.close();
+  const why = [];
+  if (errors.length) why.push('consola: ' + errors[0].slice(0, 90));
+  if (invalid !== 'true') why.push('no se marca como no válido');
+  if (!kpi.startsWith('1.377')) why.push('KPI «' + kpi + '»');
+  if (why.length) { failures.push('muni ' + t); console.log('  ✗ «' + t + '»: ' + why.join(' | ')); }
+  else console.log('  ✓ «' + t + '»: se marca como no válido, 1.377 proyectos y consola limpia');
+}
+
+console.log('(c) H12: sin JavaScript (arreglado en la revisión del 28/11/2026)');
 {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
@@ -112,8 +137,8 @@ console.log('(c) H12: sin JavaScript');
   const body = await page.evaluate(() => document.body.innerText).catch(() => '');
   const ns = await page.$$eval('noscript', (n) => n.length);
   await ctx.close();
-  if (ns && /JavaScript/i.test(body)) { failures.push('noscript'); console.log('  ! sin JS: ya muestra un mensaje; quitarlo de pendientes (H12)'); }
-  else { pending.push('noscript'); console.log('  … sin JS: pendiente (H12): no hay <noscript> ni mensaje que lo explique'); }
+  if (ns && /necesita JavaScript/.test(body)) console.log('  ✓ sin JS: el <noscript> explica que hace falta JavaScript y de dónde son los datos');
+  else { failures.push('noscript'); console.log('  ✗ sin JS: no hay <noscript> o no se ve el mensaje'); }
 }
 
 await browser.close();

@@ -40,9 +40,9 @@ tests/check_ficha.mjs  Chrome headless: ficha de proyecto, URL de ida y vuelta, 
 tests/check_promotores.mjs  Chrome headless: página de promotores, gráfico por año, estado de los filtros, URL, teclado y capturas (npm run check:promotores)
 tests/check_paginas.mjs  Chrome headless: las cuatro páginas, enlaces con filtros, Atrás/Adelante, enlaces a notas de método, enlaces antiguos y que no se repitan ideas entre paneles (npm run check:paginas)
 tests/check_tanda12.mjs  Chrome headless: t/ha y atípicos, filtro «Tipo de promotor», siglas CMVMC, tooltip de cedibles, aviso del enlace y filtros plegados en móvil, claro/oscuro (npm run check:tanda12)
-tests/test_revision.py  pytest: revisión backend. Guardas de lo publicado (solo los ficheros previstos en dist/; sin NIF/NIE/CIF, correos ni teléfonos de contacto; personas físicas solo como promotor) y hallazgos pendientes en xfail estricto (H3, H6, H13)
-tests/test_csv.mjs    node:test: escape de csvCell e inyección de fórmulas; «-» y ancho completo como todo (H8) (npm run test:csv)
-tests/check_revision.mjs  Chrome headless: enlaces con __proto__/constructor/toString/valueOf en cada parámetro y en #p=, Mi lista guardada con esos códigos y Atrás a pag=__proto__ (H1, arreglado); página sin JS (H12, pendiente) (npm run check:revision)
+tests/test_revision.py  pytest: revisión backend. Guardas de lo publicado (solo los ficheros previstos en dist/; sin NIF/NIE/CIF, correos ni teléfonos de contacto; personas físicas solo como promotor), codigoPA vacío o repetido, falta de compradores.json (y --sin-movimientos) y CSV revisados a mano con una coma sin comillas; H3 sigue en xfail estricto
+tests/test_csv.mjs    node:test: escape de csvCell e inyección de fórmulas (= + - @, tabulador, CR y ＝＋－＠; los negativos siguen siendo número) (npm run test:csv)
+tests/check_revision.mjs  Chrome headless: enlaces con __proto__/constructor/toString/valueOf en cada parámetro y en #p=, Mi lista guardada con esos códigos, Atrás a pag=__proto__, «constructor» y «__proto__» tecleados en «Municipio», y la página sin JS (<noscript>) (npm run check:revision)
 tests/test_titulares.mjs  node:test: casos límite de los titulares (serie vacía, un año, empate, 0 proyectos, muestra pequeña, año parcial, anomalía) (npm run test:titulares)
 tests/check_concentracion.mjs  Chrome headless: concentración (titular = datos, tramos, ceros, ratón/teclado/toque → ficha, URL), avisos (cifras = notas, KPIs y filtros; descartar y recordar), contraste, rendimiento y capturas (npm run check:concentracion)
 tests/check_titulares.mjs  Chrome headless: titulares = datos visibles con y sin filtros, año parcial, barra de estado contra la cabecera, tooltip, rayado en claro/oscuro y capturas (npm run check:titulares)
@@ -77,6 +77,9 @@ En macOS o Linux, el intérprete está en `.venv/bin/python`.
    - Una celda numérica o una fecha escrita como texto no se puede leer, o es ambigua (por ejemplo, «1.234» como texto). El error indica la fila del Excel. Las fechas en texto se leen siempre con el día primero.
    - Aparece una provincia o una CCAA que no sabe mapear. Añádela a `PROV_ALIAS` o a `CCAA_SHORT` en `scripts/prep.py`.
    - Aparece un valor de «Cesión a terceros» distinto de SÍ, NO o vacío.
+   - Un `codigoPA` está vacío o se repite. El error dice cuál (desde la revisión del 28/11/2026; antes lo paraba la geocodificación sin decir cuál).
+   - Falta `data/compradores.json`, que da la fecha del listado de movimientos. Lo genera `scripts/compradores.py` desde el listado de movimientos. Para publicar a propósito sin esa fecha: `prep.py --sin-movimientos`.
+   - Un CSV revisado a mano (`grupos.csv`, `tipos_promotor.csv` o los de compradores) tiene en una línea más campos que columnas, casi siempre por una coma sin comillas en un texto libre. El error da el fichero y la línea: pon ese texto entre comillas dobles.
    - Aparece un correo, o un teléfono de «Datos de contacto», en cualquier dato que se va a publicar.
    - La geocodificación sitúa un proyecto en un municipio de otra provincia (el prefijo del código INE no es el de la provincia del registro), no da exactamente una fila por proyecto, o `alias.csv` o `difusos_aprobados.csv` traen un código INE que no existe o que no es de esa provincia.
 3. Revisa `data/geo/revisar.csv` (ver «Vista por municipio» más abajo): son los proyectos que han quedado sin ubicar a municipio, con los municipios de nombre parecido de su provincia. No se aplica ninguno hasta que lo apruebes.
@@ -91,7 +94,7 @@ En macOS o Linux, el intérprete está en `.venv/bin/python`.
    ```
    Las capturas quedan en `tests/screenshots/`.
 
-La fecha de corte, el número de bajas y todas las cifras de la página salen del Excel. No hay nada más que editar a mano.
+La fecha de corte, el número de bajas y todas las cifras de la página salen del Excel. Con un listado de movimientos nuevo, ejecuta antes `scripts/compradores.py`, que regenera `data/compradores.json`; `prep.py` toma de ahí la fecha de movimientos.
 
 ## Repositorio y CI
 

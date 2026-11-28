@@ -96,7 +96,7 @@
 
   var rows = D.rows.map(function (r, i) {
     var url = r[F.url];
-    if (url && !/^https?:\/\//.test(url)) url = D.meta.url_prefix + url;
+    if (url && !/^https?:\/\//i.test(url)) url = D.meta.url_prefix + url;  // prep.py acepta «HTTP://» (sin distinguir mayúsculas)
     var o = {
       i: i,
       nombre: r[F.nombre], loc: r[F.localizacion], prov: r[F.prov],
@@ -1456,14 +1456,15 @@
   function resolveMuni(text) {
     var t = fold(text.trim());
     if (!t) return '';
-    if (muniIndex()[t]) return muniIndex()[t];
+    var idx = muniIndex();
+    if (own(idx, t)) return idx[t];  // own(): lo tecleado puede ser «constructor» o «__proto__»
     var hits = Object.keys(MUNI).filter(function (c) { return fold(MUNI[c][0]) === t; });
     return hits.length === 1 ? hits[0] : null;
   }
   el.muni.addEventListener('input', function () {
     var v = el.muni.value.trim();
     if (!v) { el.muni.removeAttribute('aria-invalid'); if (S.muni) setMuni(''); return; }
-    var key = muniIndex()[fold(v)];  // elegido de la lista: se aplica en el acto
+    var idx = muniIndex(), key = own(idx, fold(v)) ? idx[fold(v)] : '';  // elegido de la lista: se aplica en el acto
     if (key && key !== S.muni) setMuni(key);
   });
   el.muni.addEventListener('change', function () {
@@ -1966,9 +1967,12 @@
 
   // ---------------------------------------------------------------- exportar CSV
   // UTF-8 con BOM y «;» para que Excel en español lo abra con tildes y columnas. Sin contacto.
+  // Celda que empieza por = + - @ tabulador o CR (o sus formas de ancho completo ＝＋－＠): Excel la
+  // evaluaría como fórmula al abrir el CSV. Se antepone «'». Un número negativo («-3», «-3,5») se deja.
+  var CSV_FORMULA = /^[=+\-@\t\r＝＋－＠]/, CSV_NEG = /^-\d+([.,]\d+)?$/;
   function csvCell(v) {
     var s = String(v);
-    if (/^[=+@\t\r]/.test(s)) s = "'" + s;  // que Excel no lo tome por una fórmula
+    if (CSV_FORMULA.test(s) && !CSV_NEG.test(s)) s = "'" + s;
     return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function dec(v) { return String(v).replace('.', ','); }
