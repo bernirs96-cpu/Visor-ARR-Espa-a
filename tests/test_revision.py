@@ -26,7 +26,8 @@ MOV = prep.ROOT / "data" / "raw" / "listadomovimientos_16.xlsx"
 
 # Lo que se sube a Vercel. Los ficheros que empiezan por punto (.vercel/, .gitignore)
 # no se sirven: comprobado con curl, dan 404.
-PERMITIDOS = {"index.html", "grupos.js", "data.json"}
+# vercel.json (H4) lo lee Vercel como configuración y no se sirve: comprobado, da 404.
+PERMITIDOS = {"index.html", "grupos.js", "data.json", "vercel.json"}
 
 _DNI_LETRAS = "TRWAGMYFPDXBNJZSQVHLCKE"
 _DNI = re.compile(r"(?<![A-Z0-9])([XYZ]?\d{7,8}[A-Z])(?![A-Z0-9])")
@@ -242,3 +243,37 @@ def test_dist_para_vercel_sin_meta_del_visor():
     if not (DIST / "index.html").exists():
         pytest.skip("sin dist/")
     assert "claude:viewport-fit-sides" not in (DIST / "index.html").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- H4: cabeceras de seguridad (vercel.json)
+
+@pytest.mark.parametrize("artifact", [False, True])
+def test_vercel_json_solo_para_vercel(df, xlsx, geo, tmp_path, artifact):
+    data = prep.build_data(df, prep.read_header(xlsx), prep.count_bajas(xlsx), geo)
+    (tmp_path / "vercel.json").write_text("{}", encoding="utf-8")  # uno viejo: con --artifact se borra
+    prep.build_site(data, geo, tmp_path, None, artifact=artifact)
+    assert (tmp_path / "vercel.json").exists() is not artifact
+
+
+def _cabeceras(dist):
+    cfg = json.loads((dist / "vercel.json").read_text(encoding="utf-8"))
+    assert [b["source"] for b in cfg["headers"]] == ["/(.*)"] and set(cfg) == {"headers"}
+    return {h["key"]: h["value"] for h in cfg["headers"][0]["headers"]}
+
+
+def test_vercel_json_cabeceras_y_hash_del_script():
+    """El hash de la CSP es el del único <script> en línea de dist/index.html: si no cuadra, la CSP lo bloquearía."""
+    if not (DIST / "vercel.json").exists():
+        pytest.skip("sin dist/vercel.json")
+    import base64, hashlib
+    h = _cabeceras(DIST)
+    assert h["X-Content-Type-Options"] == "nosniff"
+    assert h["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert "camera=()" in h["Permissions-Policy"] and "geolocation=()" in h["Permissions-Policy"]
+    assert h["X-Frame-Options"] == "DENY" and h["Content-Security-Policy"] == "frame-ancestors 'none'"
+    html = (DIST / "index.html").read_text(encoding="utf-8")
+    (script,) = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+    want = "'sha256-" + base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode() + "'"
+    csp = h["Content-Security-Policy-Report-Only"]
+    assert f"script-src 'self' {want}" in csp and "default-src 'none'" in csp
+    assert "unsafe-eval" not in csp and "script-src 'self' 'unsafe-inline'" not in csp

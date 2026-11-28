@@ -14,7 +14,8 @@
     "check:paginas": "node tests/check_paginas.mjs",
     "check:tanda12": "node tests/check_tanda12.mjs",
     "test:csv": "node --test tests/test_csv.mjs",
-    "check:revision": "node tests/check_revision.mjs"
+    "check:revision": "node tests/check_revision.mjs",
+    "check:cabeceras": "node tests/check_cabeceras.mjs"
   },
   "devDependencies": {
     "d3-geo": "3.1.1",

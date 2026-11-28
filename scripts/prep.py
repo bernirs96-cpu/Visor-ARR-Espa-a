@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import base64
 import csv
+import hashlib
 import json
 import math
 import numbers
@@ -787,9 +788,41 @@ def build_site(data: dict, geo: dict, out: Path, groups: list[dict] | None = Non
         gjs.write_text("window.VISOR_GRUPOS = " + embed_json({"grupos": groups}) + ";\n", encoding="utf-8")
     elif gjs.exists():
         gjs.unlink()
+    vj = out / "vercel.json"
+    if artifact:  # el artifact no pasa por Vercel
+        if vj.exists():
+            vj.unlink()
+    else:
+        vj.write_text(json.dumps(vercel_config(html), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     page = out / "index.html"
     page.write_text(html, encoding="utf-8")
     return page
+
+
+def vercel_config(html: str) -> dict:
+    """H4: cabeceras de seguridad para Vercel.
+
+    La CSP completa va en Report-Only (avisa en la consola, no bloquea) hasta comprobar que no salta
+    en ninguna página. frame-ancestors no vale en Report-Only, así que va aparte y sí se aplica.
+    El único <script> en línea se autoriza por su hash: cambia con cada app.js y se calcula aquí.
+    style-src necesita 'unsafe-inline' por el <style> y los style="" que pinta app.js.
+    """
+    scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+    _require(len(scripts) == 1, f"index.html: se esperaba un único <script> en línea y hay {len(scripts)}")
+    digest = base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode("ascii")
+    csp = "; ".join([
+        "default-src 'none'", f"script-src 'self' 'sha256-{digest}'", "style-src 'unsafe-inline'",
+        "img-src 'self' data:", "font-src data:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'",
+    ])
+    headers = [
+        ("X-Content-Type-Options", "nosniff"),
+        ("Referrer-Policy", "strict-origin-when-cross-origin"),
+        ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"),
+        ("X-Frame-Options", "DENY"),
+        ("Content-Security-Policy", "frame-ancestors 'none'"),
+        ("Content-Security-Policy-Report-Only", csp),
+    ]
+    return {"headers": [{"source": "/(.*)", "headers": [{"key": k, "value": v} for k, v in headers]}]}
 
 
 # --------------------------------------------------------------------------
