@@ -42,7 +42,8 @@ tests/check_paginas.mjs  Chrome headless: las cuatro páginas, enlaces con filtr
 tests/check_tanda12.mjs  Chrome headless: t/ha y atípicos, filtro «Tipo de promotor», siglas CMVMC, tooltip de cedibles, aviso del enlace y filtros plegados en móvil, claro/oscuro (npm run check:tanda12)
 tests/test_revision.py  pytest: revisión backend. Guardas de lo publicado (solo los ficheros previstos en dist/; sin NIF/NIE/CIF, correos ni teléfonos de contacto; personas físicas solo como promotor), codigoPA vacío o repetido, falta de compradores.json (y --sin-movimientos) y CSV revisados a mano con una coma sin comillas; H3 sigue en xfail estricto
 tests/test_csv.mjs    node:test: escape de csvCell e inyección de fórmulas (= + - @, tabulador, CR y ＝＋－＠; los negativos siguen siendo número) (npm run test:csv)
-tests/check_revision.mjs  Chrome headless: enlaces con __proto__/constructor/toString/valueOf en cada parámetro y en #p=, Mi lista guardada con esos códigos, Atrás a pag=__proto__, «constructor» y «__proto__» tecleados en «Municipio», y la página sin JS (<noscript>) (npm run check:revision)
+tests/check_revision.mjs  Chrome headless: enlaces con __proto__/constructor/toString/valueOf en cada parámetro y en #p=, Mi lista guardada con esos códigos, Atrás a pag=__proto__, «constructor» y «__proto__» tecleados en «Municipio», la página sin JS (<noscript>), el aviso si el arranque falla y los totales sin filtros; con VISOR_URL=https://… prueba un despliegue (npm run check:revision)
+tests/check_cabeceras.mjs  Chrome headless sobre un despliegue (VISOR_URL=https://…): cabeceras de seguridad de vercel.json y cero avisos de la CSP en las 4 páginas × móvil/escritorio × claro/oscuro (npm run check:cabeceras)
 tests/test_titulares.mjs  node:test: casos límite de los titulares (serie vacía, un año, empate, 0 proyectos, muestra pequeña, año parcial, anomalía) (npm run test:titulares)
 tests/check_concentracion.mjs  Chrome headless: concentración (titular = datos, tramos, ceros, ratón/teclado/toque → ficha, URL), avisos (cifras = notas, KPIs y filtros; descartar y recordar), contraste, rendimiento y capturas (npm run check:concentracion)
 tests/check_titulares.mjs  Chrome headless: titulares = datos visibles con y sin filtros, año parcial, barra de estado contra la cabecera, tooltip, rayado en claro/oscuro y capturas (npm run check:titulares)
@@ -132,7 +133,15 @@ npx --yes vercel@63.1.2 deploy --prod --cwd dist
 
 El primer comando solo hace falta si no hay sesión abierta. Se fija la versión de la CLI a propósito.
 
-Ojo: `vercel link` crea `dist/.env.local` con un token de Vercel. La CLI no lo sube (excluye `.env*` y `.vercel/`; comprobado: dan 404 en la web), pero conviene borrarlo, porque una página estática no lo necesita.
+**Despliegue con preview (como se hizo el 28/11/2026).** Primero `deploy` sin `--prod`, que da una URL de preview; se comprueba y, si todo está bien, `vercel promote <url-del-preview> --cwd dist`. Los preview piden iniciar sesión en Vercel (protección del proyecto, que no se toca), así que se revisan en un navegador con sesión. Vercel les añade la barra `vercel.live`: su `<script>` al final del HTML y sus avisos de la CSP solo existen en el preview. Después, en el dominio: `VISOR_URL=https://visor-absorcion-co2.vercel.app npm run check:revision` y `npm run check:cabeceras`.
+
+Para volver al despliegue anterior: `npx --yes vercel@63.1.2 rollback <url-del-despliegue-anterior> --cwd dist` (las URL salen en `vercel ls visor-absorcion-co2 --prod`).
+
+**No borres `dist/` entero:** se pierde el enlace `dist/.vercel/`. Si pasa, `vercel link --yes --project visor-absorcion-co2 --scope br-amirez-sanche-s-projects --cwd dist` lo rehace sin tocar el proyecto, pero crea `dist/.env.local` con un token, y Vercel sube los ficheros ocultos salvo `.vercel/` y `.gitignore`. Hay que borrarlo antes de desplegar; `tests/test_revision.py` falla mientras siga ahí.
+
+**Cabeceras (H4).** `prep.py` escribe `dist/vercel.json` (Vercel lo lee y no lo sirve): `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY` y `frame-ancestors 'none'`, que se aplican. La CSP completa va en `Content-Security-Policy-Report-Only`: autoriza el único `<script>` en línea por su hash, que `prep.py` recalcula en cada build. Pasarla a bloqueante es cambiar el nombre de la cabecera en `vercel_config()`.
+
+**Artifact.** `prep.py --artifact` genera la versión para el visor de artifacts: con la `<meta name="claude:viewport-fit-sides">` y sin `vercel.json`. Sin la bandera (Vercel), esa meta no sale.
 
 ## Páginas
 
@@ -410,5 +419,7 @@ Los tres estados se codifican igual en todas partes (chips de la tabla, tarjetas
 Los polígonos reales de los proyectos (KML), los polígonos municipales completos (1,8 MB), las teselas de fondo y la geocodificación por pedanías o parajes, que requeriría el Nomenclátor de entidades de población del IGN.
 
 ## Pendiente
+
+Pendientes, sin prisa (fuera del mantenimiento del 28/11/2026, a propósito): la sección «Compradores» (tanda 8, sin interfaz), la agregación por grupos ampliada, cambios en el modelo de datos, cambios de diseño y el rendimiento (H7). También la CSP bloqueante (H4), ver «Publicar».
 
 Cruzar los proyectos con el inventario de créditos de Sylvestris. `data.json` conserva `localizacion`, `codigo_pa` y el código INE del municipio de cada proyecto.
